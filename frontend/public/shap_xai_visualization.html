@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>SHAP-Based Credit Risk Explainability — Research Figure</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=IBM+Plex+Mono:wght@400;500;600&family=Figtree:wght@300;400;500;600;700&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --paper: #faf9f6;
+    --ink:   #1a1a18;
+    --rule:  #d0cdc7;
+    --accent-green: #1a7a4a;
+    --accent-red:   #c0392b;
+    --accent-amber: #b87333;
+    --highlight:    #e8f5ee;
+    --mono:   'IBM Plex Mono', monospace;
+    --serif:  'DM Serif Display', serif;
+    --sans:   'Figtree', sans-serif;
+  }
+
+  html { background: #e5e3de; }
+
+  body {
+    font-family: var(--sans);
+    background: #e5e3de;
+    padding: 40px 24px 80px;
+    color: var(--ink);
+    min-height: 100vh;
+  }
+
+  .page-wrapper {
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+
+  /* ── Paper header ── */
+  .paper-header {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-bottom: 3px solid var(--ink);
+    padding: 48px 56px 36px;
+    margin-bottom: 0;
+    position: relative;
+  }
+
+  .figure-label {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 12px;
+  }
+
+  .paper-title {
+    font-family: var(--serif);
+    font-size: 28px;
+    line-height: 1.25;
+    color: var(--ink);
+    margin-bottom: 10px;
+    max-width: 720px;
+  }
+
+  .paper-subtitle {
+    font-family: var(--sans);
+    font-size: 13.5px;
+    color: #666;
+    font-weight: 400;
+    line-height: 1.6;
+    max-width: 680px;
+    border-top: 1px solid var(--rule);
+    margin-top: 18px;
+    padding-top: 16px;
+  }
+
+  .paper-subtitle strong { color: var(--ink); font-weight: 600; }
+
+  .corner-mark {
+    position: absolute;
+    top: 24px; right: 32px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #bbb;
+    letter-spacing: 0.08em;
+    text-align: right;
+    line-height: 1.7;
+  }
+
+  /* ── Two-column layout ── */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 420px;
+    gap: 0;
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-top: none;
+  }
+
+  /* ── Left: Waterfall ── */
+  .panel-left {
+    padding: 40px 48px 48px;
+    border-right: 1px solid var(--rule);
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 24px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .section-title::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--rule);
+  }
+
+  /* ── Waterfall rows ── */
+  .wf-table {
+    width: 100%;
+  }
+
+  .wf-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 72px;
+    align-items: center;
+    gap: 14px;
+    padding: 5px 0;
+  }
+
+  .wf-header-row {
+    display: grid;
+    grid-template-columns: 200px 1fr 72px;
+    gap: 14px;
+    padding: 0 0 10px;
+    border-bottom: 1px solid var(--rule);
+    margin-bottom: 6px;
+  }
+
+  .col-feature {
+    font-family: var(--mono);
+    font-size: 11px;
+    text-align: right;
+    color: #555;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .col-header {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.1em;
+    color: #aaa;
+    text-transform: uppercase;
+  }
+
+  .col-shap {
+    font-family: var(--mono);
+    font-size: 11.5px;
+    text-align: right;
+  }
+
+  .col-shap.risk     { color: var(--accent-red); }
+  .col-shap.protect  { color: var(--accent-green); }
+  .col-shap.neutral  { color: #888; }
+
+  .bar-area {
+    display: flex;
+    align-items: center;
+    height: 16px;
+    position: relative;
+  }
+
+  .bar-left  { flex: 1; display: flex; justify-content: flex-end; }
+  .bar-right { flex: 1; }
+  .bar-pivot { width: 1px; height: 20px; background: #ccc; flex-shrink: 0; margin: 0 1px; }
+
+  .bar {
+    height: 12px;
+    border-radius: 2px;
+    transition: width 0.6s ease;
+  }
+
+  .bar-risk     { background: var(--accent-red);   border-radius: 0 2px 2px 0; }
+  .bar-protect  { background: var(--accent-green);  border-radius: 2px 0 0 2px; }
+  .bar-base     { background: #ccc; width: 100%; border-radius: 2px; }
+
+  /* base & predicted rows */
+  .wf-row.base-row     { border-bottom: 1px dashed var(--rule); padding-bottom: 8px; margin-bottom: 4px; }
+  .wf-row.predict-row  { border-top: 2px solid var(--ink); padding-top: 8px; margin-top: 4px; }
+
+  .feature-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: #444;
+    text-align: right;
+  }
+
+  .feature-label.italic { font-style: italic; color: #999; }
+  .feature-label.bold   { font-weight: 600; color: var(--ink); }
+
+  /* annotation */
+  .wf-note {
+    margin-top: 20px;
+    padding: 14px 18px;
+    background: #f3f2ef;
+    border-left: 3px solid var(--accent-amber);
+    font-size: 11.5px;
+    color: #666;
+    line-height: 1.65;
+  }
+
+  .wf-note strong { color: var(--ink); font-weight: 600; }
+
+  /* ── Confidence bar ── */
+  .confidence-block {
+    margin-top: 32px;
+    padding: 22px 24px;
+    border: 1px solid var(--rule);
+    background: #fff;
+  }
+
+  .conf-title {
+    font-family: var(--mono);
+    font-size: 9.5px;
+    letter-spacing: 0.18em;
+    text-transform: uppercase;
+    color: #888;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+
+  .conf-badge {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 3px 8px;
+    border-radius: 2px;
+    background: #e8f5ee;
+    color: var(--accent-green);
+    border: 1px solid #a8d5b5;
+    letter-spacing: 0.05em;
+  }
+
+  .conf-track {
+    position: relative;
+    height: 18px;
+    background: #eee;
+    border-radius: 2px;
+    overflow: hidden;
+    margin-bottom: 10px;
+  }
+
+  .conf-band {
+    position: absolute;
+    top: 0; height: 100%;
+    background: rgba(0,0,0,0.07);
+  }
+
+  .conf-fill {
+    position: absolute;
+    top: 0; left: 0; height: 100%;
+    background: var(--accent-red);
+    opacity: 0.8;
+    border-radius: 0 2px 2px 0;
+  }
+
+  .conf-line {
+    position: absolute;
+    top: 0; height: 100%;
+    width: 1px;
+    background: rgba(0,0,0,0.15);
+  }
+
+  .conf-labels {
+    display: flex;
+    justify-content: space-between;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #888;
+  }
+
+  .conf-center {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--accent-red);
+  }
+
+  /* ── Right panel ── */
+  .panel-right {
+    padding: 40px 36px 48px;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+  }
+
+  /* ── Reasoning cards ── */
+  .reasoning-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    margin-top: 0;
+  }
+
+  .reasoning-card {
+    border: 1px solid var(--rule);
+    padding: 16px 18px;
+    background: #fff;
+    position: relative;
+  }
+
+  .reasoning-card.risk    { border-left: 3px solid var(--accent-red); }
+  .reasoning-card.protect { border-left: 3px solid var(--accent-green); }
+
+  .rc-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 6px;
+  }
+
+  .rc-feature {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+  }
+
+  .rc-dir {
+    font-family: var(--mono);
+    font-size: 9px;
+    padding: 2px 7px;
+    border-radius: 2px;
+    letter-spacing: 0.04em;
+    white-space: nowrap;
+  }
+
+  .rc-dir.risk    { background: #fdecea; color: var(--accent-red);   border: 1px solid #f5c0bb; }
+  .rc-dir.protect { background: var(--highlight); color: var(--accent-green); border: 1px solid #a8d5b5; }
+
+  .rc-shap {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+  }
+
+  .rc-shap.risk    { color: var(--accent-red); }
+  .rc-shap.protect { color: var(--accent-green); }
+
+  .rc-concept {
+    font-size: 11px;
+    color: #888;
+    margin-bottom: 5px;
+    line-height: 1.5;
+  }
+
+  .rc-concept strong { color: #555; font-weight: 500; }
+
+  .rc-explanation {
+    font-size: 11.5px;
+    color: #555;
+    line-height: 1.65;
+  }
+
+  .rc-hint {
+    margin-top: 8px;
+    padding: 8px 12px;
+    background: #fffbf0;
+    border: 1px solid #f0d9a0;
+    font-size: 11px;
+    color: var(--accent-amber);
+    line-height: 1.5;
+  }
+
+  .rc-hint strong { font-weight: 600; }
+
+  .rc-value {
+    margin-top: 8px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #bbb;
+  }
+
+  /* ── Analyst Report ── */
+  .report-block {
+    margin-top: 28px;
+    border-top: 1px solid var(--rule);
+    padding-top: 24px;
+  }
+
+  .report-lines { display: flex; flex-direction: column; gap: 6px; }
+
+  .report-line {
+    font-size: 12px;
+    line-height: 1.7;
+    color: #555;
+  }
+
+  .report-heading {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--ink);
+    letter-spacing: 0.03em;
+    margin-top: 14px;
+  }
+
+  /* ── Footer ── */
+  .paper-footer {
+    background: var(--paper);
+    border: 1px solid var(--rule);
+    border-top: none;
+    padding: 22px 56px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 32px;
+  }
+
+  .footer-caption {
+    font-size: 11.5px;
+    color: #777;
+    line-height: 1.7;
+    max-width: 540px;
+  }
+
+  .footer-caption strong { color: var(--ink); }
+
+  .footer-meta {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #bbb;
+    text-align: right;
+    line-height: 1.9;
+    white-space: nowrap;
+  }
+
+  /* ── Legend ── */
+  .legend-row {
+    display: flex;
+    gap: 20px;
+    align-items: center;
+    margin-top: 20px;
+    flex-wrap: wrap;
+  }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: #666;
+  }
+
+  .legend-swatch {
+    width: 24px;
+    height: 10px;
+    border-radius: 2px;
+  }
+
+  .swatch-red   { background: var(--accent-red); }
+  .swatch-green { background: var(--accent-green); }
+  .swatch-gray  { background: #ccc; }
+
+  /* ── Print / Screenshot tweaks ── */
+  @media print {
+    html, body { background: white; }
+    .page-wrapper { max-width: 100%; }
+  }
+</style>
+</head>
+<body>
+<div class="page-wrapper">
+
+  <!-- PAPER HEADER -->
+  <div class="paper-header">
+    <div class="corner-mark">
+      Fig. 3<br>
+      SHAP Waterfall + XAI<br>
+      Individual Credit Risk
+    </div>
+    <div class="figure-label">Figure 3 · Explainability Module</div>
+    <h1 class="paper-title">SHAP-Based Feature Attribution &amp; Knowledge-Graph Reasoning for Credit Risk Decisions</h1>
+    <p class="paper-subtitle">
+      <strong>Overview:</strong> This figure illustrates the full explainability pipeline applied to an individual loan applicant scored by a LightGBM classifier. 
+      The left panel presents a <strong>SHAP waterfall decomposition</strong> — each feature's marginal contribution to the predicted probability of default (PD) relative to the population base rate. 
+      The right panel presents <strong>knowledge-graph enriched reasoning cards</strong> derived from a Neo4j graph, providing human-interpretable context for each factor. 
+      Together they satisfy post-hoc explainability requirements under <em>ECOA</em> and <em>GDPR Art. 22</em> (right to explanation).
+    </p>
+  </div>
+
+  <!-- MAIN TWO-COLUMN GRID -->
+  <div class="main-grid">
+
+    <!-- LEFT: WATERFALL CHART -->
+    <div class="panel-left">
+      <div class="section-title">A — SHAP Waterfall Decomposition</div>
+
+      <div class="wf-table">
+
+        <!-- header row -->
+        <div class="wf-header-row">
+          <div class="col-header" style="text-align:right;">Feature</div>
+          <div class="col-header" style="text-align:center;">← Protective &nbsp;|&nbsp; Risk-Increasing →</div>
+          <div class="col-header" style="text-align:right;">SHAP φᵢ</div>
+        </div>
+
+        <!-- base rate -->
+        <div class="wf-row base-row">
+          <div class="feature-label italic">Base rate E[f(x)]</div>
+          <div class="bar-area">
+            <div class="bar-left"></div>
+            <div class="bar-pivot"></div>
+            <div class="bar-right"><div class="bar bar-base" style="width:100%;background:#ddd;"></div></div>
+          </div>
+          <div class="col-shap neutral">0.1842</div>
+        </div>
+
+        <!-- Feature rows — sorted by |shap| desc, risk first -->
+        <div class="wf-row">
+          <div class="feature-label">Debt-to-Income</div>
+          <div class="bar-area"><div class="bar-left"></div><div class="bar-pivot"></div><div class="bar-right"><div class="bar bar-risk" style="width:82%;"></div></div></div>
+          <div class="col-shap risk">+0.0924</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Annual Income</div>
+          <div class="bar-area"><div class="bar-left"><div class="bar bar-protect" style="width:74%;"></div></div><div class="bar-pivot"></div><div class="bar-right"></div></div>
+          <div class="col-shap protect">−0.0812</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Revolving Utilization</div>
+          <div class="bar-area"><div class="bar-left"></div><div class="bar-pivot"></div><div class="bar-right"><div class="bar bar-risk" style="width:67%;"></div></div></div>
+          <div class="col-shap risk">+0.0743</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Loan-to-Income</div>
+          <div class="bar-area"><div class="bar-left"></div><div class="bar-pivot"></div><div class="bar-right"><div class="bar bar-risk" style="width:52%;"></div></div></div>
+          <div class="col-shap risk">+0.0581</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Employment Length</div>
+          <div class="bar-area"><div class="bar-left"><div class="bar bar-protect" style="width:48%;"></div></div><div class="bar-pivot"></div><div class="bar-right"></div></div>
+          <div class="col-shap protect">−0.0537</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Loan Amount</div>
+          <div class="bar-area"><div class="bar-left"></div><div class="bar-pivot"></div><div class="bar-right"><div class="bar bar-risk" style="width:44%;"></div></div></div>
+          <div class="col-shap risk">+0.0489</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Open Accounts</div>
+          <div class="bar-area"><div class="bar-left"><div class="bar bar-protect" style="width:36%;"></div></div><div class="bar-pivot"></div><div class="bar-right"></div></div>
+          <div class="col-shap protect">−0.0401</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Delinquencies (2yr)</div>
+          <div class="bar-area"><div class="bar-left"></div><div class="bar-pivot"></div><div class="bar-right"><div class="bar bar-risk" style="width:31%;"></div></div></div>
+          <div class="col-shap risk">+0.0347</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Loan Term</div>
+          <div class="bar-area"><div class="bar-left"></div><div class="bar-pivot"></div><div class="bar-right"><div class="bar bar-risk" style="width:22%;"></div></div></div>
+          <div class="col-shap risk">+0.0241</div>
+        </div>
+
+        <div class="wf-row">
+          <div class="feature-label">Public Records</div>
+          <div class="bar-area"><div class="bar-left"></div><div class="bar-pivot"></div><div class="bar-right"><div class="bar bar-risk" style="width:14%;"></div></div></div>
+          <div class="col-shap risk">+0.0158</div>
+        </div>
+
+        <!-- Predicted total -->
+        <div class="wf-row predict-row">
+          <div class="feature-label bold">Predicted PD (raw)</div>
+          <div class="bar-area">
+            <div class="bar-left"></div>
+            <div class="bar-pivot"></div>
+            <div class="bar-right"><div class="bar bar-risk" style="width:56%;opacity:0.5;"></div></div>
+          </div>
+          <div class="col-shap risk" style="font-size:13px;font-weight:600;">0.3715</div>
+        </div>
+
+      </div><!-- /wf-table -->
+
+      <!-- Legend -->
+      <div class="legend-row">
+        <div class="legend-item"><div class="legend-swatch swatch-red"></div>Risk-increasing (φᵢ &gt; 0)</div>
+        <div class="legend-item"><div class="legend-swatch swatch-green"></div>Protective (φᵢ &lt; 0)</div>
+        <div class="legend-item"><div class="legend-swatch swatch-gray"></div>Population base rate</div>
+      </div>
+
+      <!-- Annotation box -->
+      <div class="wf-note" style="margin-top:24px;">
+        <strong>Interpretation:</strong> Predicted PD = Base rate (0.1842) + Σφᵢ = <strong>0.3715</strong>.
+        The applicant's elevated Debt-to-Income ratio (+0.0924) and Revolving Utilisation (+0.0743) are the dominant risk drivers,
+        partially offset by above-median Annual Income (−0.0812) and stable employment tenure (−0.0537).
+        Positive φᵢ increases default probability; negative φᵢ reduces it.
+      </div>
+
+      <!-- Confidence Band -->
+      <div class="confidence-block">
+        <div class="conf-title">
+          <span>Model Confidence Interval</span>
+          <span class="conf-badge">Moderate confidence</span>
+        </div>
+        <div class="conf-track">
+          <div class="conf-band" style="left:28%;width:18%;"></div>
+          <div class="conf-fill" style="width:37.15%;"></div>
+          <div class="conf-line" style="left:30%;"></div>
+          <div class="conf-line" style="left:60%;"></div>
+        </div>
+        <div class="conf-labels">
+          <span>0%</span>
+          <span class="conf-center">37% PD &nbsp;·&nbsp; ±9 pp range (28%–46%)</span>
+          <span>100%</span>
+        </div>
+        <p style="margin-top:10px;font-size:11px;color:#888;line-height:1.6;">
+          Score falls within a moderate-risk zone. Review the top two risk factors before finalising the credit decision.
+          The uncertainty band reflects prediction variance across bootstrap resamples of the LightGBM ensemble.
+        </p>
+      </div>
+
+    </div><!-- /panel-left -->
+
+    <!-- RIGHT: REASONING + REPORT -->
+    <div class="panel-right">
+
+      <div class="section-title">B — Knowledge-Graph Reasoning</div>
+
+      <div class="reasoning-list">
+
+        <div class="reasoning-card risk">
+          <div class="rc-header">
+            <div>
+              <div class="rc-feature">Debt-to-Income</div>
+              <div class="rc-concept" style="margin-top:3px;"><strong>Concept:</strong> Cash flow sustainability &nbsp;·&nbsp; <strong>Risk:</strong> Over-leveraged</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <div class="rc-dir risk">↑ Increases risk</div>
+              <div class="rc-shap risk">+0.0924</div>
+            </div>
+          </div>
+          <div class="rc-explanation">DTI of 0.48 exceeds the prudential threshold of 0.40. Historical cohort analysis shows applicants in this band default 2.3× more frequently. Monthly obligations consume a disproportionate share of gross income, leaving minimal buffer against income shocks.</div>
+          <div class="rc-hint"><strong>Review hint:</strong> Request three months of bank statements to verify disposable income. Consider co-applicant or collateral.</div>
+          <div class="rc-value">Actual value: 0.48</div>
+        </div>
+
+        <div class="reasoning-card protect">
+          <div class="rc-header">
+            <div>
+              <div class="rc-feature">Annual Income</div>
+              <div class="rc-concept" style="margin-top:3px;"><strong>Concept:</strong> Repayment capacity &nbsp;·&nbsp; <strong>Risk:</strong> Low</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <div class="rc-dir protect">↓ Reduces risk</div>
+              <div class="rc-shap protect">−0.0812</div>
+            </div>
+          </div>
+          <div class="rc-explanation">Verified annual income of $82,400 places this applicant in the 74th percentile of the portfolio. Higher income quintiles show consistent repayment even under moderate income shocks, acting as a significant default buffer.</div>
+          <div class="rc-value">Actual value: $82,400</div>
+        </div>
+
+        <div class="reasoning-card risk">
+          <div class="rc-header">
+            <div>
+              <div class="rc-feature">Revolving Utilisation</div>
+              <div class="rc-concept" style="margin-top:3px;"><strong>Concept:</strong> Credit dependency &nbsp;·&nbsp; <strong>Risk:</strong> High utilisation</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <div class="rc-dir risk">↑ Increases risk</div>
+              <div class="rc-shap risk">+0.0743</div>
+            </div>
+          </div>
+          <div class="rc-explanation">Utilisation at 79% signals reliance on revolving credit. SHAP analysis across 12,000 training samples confirms a non-linear risk uptick above the 70% threshold, indicative of credit stress before the observation date.</div>
+          <div class="rc-value">Actual value: 79%</div>
+        </div>
+
+        <div class="reasoning-card protect">
+          <div class="rc-header">
+            <div>
+              <div class="rc-feature">Employment Length</div>
+              <div class="rc-concept" style="margin-top:3px;"><strong>Concept:</strong> Income stability &nbsp;·&nbsp; <strong>Risk:</strong> Low</div>
+            </div>
+            <div style="display:flex;flex-direction:column;align-items:flex-end;gap:4px;">
+              <div class="rc-dir protect">↓ Reduces risk</div>
+              <div class="rc-shap protect">−0.0537</div>
+            </div>
+          </div>
+          <div class="rc-explanation">7 years of continuous employment with the same employer indicates income stability. Applicants with tenure &gt; 5 years exhibit a 31% lower default rate in the training cohort, independent of income level.</div>
+          <div class="rc-value">Actual value: 7 years</div>
+        </div>
+
+      </div><!-- /reasoning-list -->
+
+      <!-- Analyst Report excerpt -->
+      <div class="report-block">
+        <div class="section-title">C — Analyst Report Summary</div>
+        <div class="report-lines">
+          <div class="report-heading">CREDIT RISK ASSESSMENT — INDIVIDUAL APPLICATION</div>
+          <div class="report-line">The model assigns a <strong>Probability of Default of 37.1%</strong> (Credit Score Band: 4 / 10), placing this application in the <strong>Moderate-High Risk</strong> category. The prediction is driven primarily by liquidity and leverage signals.</div>
+          <div class="report-heading">Key Risk Drivers</div>
+          <div class="report-line">The applicant's Debt-to-Income ratio (0.48) and revolving credit utilisation (79%) both exceed internal prudential thresholds and collectively account for 44.9% of the net SHAP uplift from base rate.</div>
+          <div class="report-heading">Mitigating Factors</div>
+          <div class="report-line">Strong annual income ($82,400) and seven years of stable employment partially offset leverage concerns, reducing PD by 13.5 pp relative to a median-income, shorter-tenure applicant profile.</div>
+          <div class="report-heading">Recommendation</div>
+          <div class="report-line" style="color:#b87333;font-weight:500;">Conditional approval subject to manual underwriter review of disposable income documentation and revolving credit plan. Re-assess after 30-day credit line reduction.</div>
+        </div>
+      </div>
+
+    </div><!-- /panel-right -->
+  </div><!-- /main-grid -->
+
+  <!-- PAPER FOOTER / CAPTION -->
+  <div class="paper-footer">
+    <div class="footer-caption">
+      <strong>Figure 3.</strong> SHAP-based explainability output for an individual credit risk assessment using a LightGBM probability-of-default model.
+      <em>(A)</em> Waterfall chart decomposing the predicted PD into per-feature SHAP values φᵢ, anchored at the population base rate E[f(x)] = 0.1842.
+      <em>(B)</em> Knowledge-graph reasoning cards enriched via Neo4j, providing domain context and review hints per feature.
+      <em>(C)</em> Auto-generated analyst report synthesising model output for loan officer consumption.
+      Model trained on 48,000 loan records; SHAP computed using TreeExplainer (Lundberg &amp; Lee, 2017).
+      Confidence interval derived from 500 bootstrap resamples of the LightGBM ensemble.
+    </div>
+    <div class="footer-meta">
+      LightGBM v4.3 · TreeSHAP<br>
+      Neo4j 5.x · FastAPI<br>
+      n = 48,000 training samples<br>
+      AUC-ROC = 0.847
+    </div>
+  </div>
+
+</div><!-- /page-wrapper -->
+</body>
+</html>

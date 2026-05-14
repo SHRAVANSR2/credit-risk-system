@@ -1,0 +1,47 @@
+cd /d/credit-risk-system/credit-risk-system/backend/backend/fabric-network
+docker-compose up -d tools
+sleep 5
+docker-compose up -d
+MSYS_NO_PATHCONV=1 docker exec \
+  -e CORE_PEER_TLS_ENABLED=true \
+  -e CORE_PEER_LOCALMSPID=BankOrgMSP \
+  -e CORE_PEER_ADDRESS=peer0.bankorg.example.com:7051 \
+  -e "CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/crypto-config/peerOrganizations/bankorg.example.com/peers/peer0.bankorg.example.com/tls/ca.crt" \
+  -e "CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/crypto-config/peerOrganizations/bankorg.example.com/users/Admin@bankorg.example.com/msp" \
+  fabric-network-tools-1 \
+  peer chaincode query -C creditaichannel -n creditai \
+  -c '{"function":"GetLoanRecord","Args":["IND-10"]}'
+ MSYS_NO_PATHCONV=1 docker exec \
+  -e CORE_PEER_TLS_ENABLED=true \
+  -e CORE_PEER_LOCALMSPID=BankOrgMSP \
+  -e CORE_PEER_ADDRESS=peer0.bankorg.example.com:7051 \
+  -e "CORE_PEER_TLS_ROOTCERT_FILE=/etc/hyperledger/fabric/crypto-config/peerOrganizations/bankorg.example.com/peers/peer0.bankorg.example.com/tls/ca.crt" \
+  -e "CORE_PEER_MSPCONFIGPATH=/etc/hyperledger/fabric/crypto-config/peerOrganizations/bankorg.example.com/users/Admin@bankorg.example.com/msp" \
+  fabric-network-tools-1 \
+  peer chaincode query -C creditaichannel -n creditai \
+  -c '{"function":"GetLoanRecord","Args":["CORP-1"]}'
+
+
+  import hashlib
+import mysql.connector
+
+conn = mysql.connector.connect(
+    host="localhost", user="root",
+    password="yourpassword", database="creditai_db_new"
+)
+cursor = conn.cursor(dictionary=True)
+
+cursor.execute("SELECT * FROM individual_applications WHERE id = 1")
+loan = cursor.fetchone()
+
+# Recompute the fingerprint from current DB data
+data_string = f"{loan['applicant_name']}{loan['credit_score']}{loan['final_decision']}{loan['created_at']}"
+recomputed_hash = hashlib.sha256(data_string.encode()).hexdigest()
+
+print("Hash stored on blockchain :", loan['blockchain_hash'])
+print("Hash recomputed from DB   :", recomputed_hash)
+
+if loan['blockchain_hash'] == recomputed_hash:
+    print("✅ MATCH — data is untampered")
+else:
+    print("❌ MISMATCH — TAMPERING DETECTED")

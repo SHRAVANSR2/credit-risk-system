@@ -1,0 +1,43 @@
+OrdererOrgs:
+  - Name: Orderer
+    Domain: example.com
+    CA:
+      Country: US
+      Province: California
+      Locality: San Francisco
+    Specs:
+      - Hostname: orderer
+        SANS:
+          - localhost
+          - 127.0.0.1
+
+PeerOrgs:
+  - Name: BankOrg
+    Domain: bankorg.example.com
+    EnableNodeOUs: true
+    CA:
+      Country: US
+      Province: California
+      Locality: San Francisco
+    Template:
+      Count: 1
+      SANS:
+        - localhost
+        - 127.0.0.1
+    Users:
+      Count: 1
+
+  - Name: RegulatorOrg
+    Domain: regulatororg.example.com
+    EnableNodeOUs: true
+    CA:
+      Country: US
+      Province: California
+      Locality: San Francisco
+    Template:
+      Count: 1
+      SANS:
+        - localhost
+        - 127.0.0.1
+    Users:
+      Count: 1
